@@ -420,7 +420,8 @@
     justify-content: center;
     cursor: pointer;
   }
-  .detail-photo-box img {
+  .detail-photo-box img,
+  .detail-photo-box svg {
     width: 100%;
     height: 100%;
     object-fit: contain;
@@ -430,9 +431,10 @@
   .detail-photo-box.brand-fallback {
     background: #FFFDF8;
   }
-  .detail-photo-box.brand-fallback img {
+  .detail-photo-box.brand-fallback img,
+  .detail-photo-box.brand-fallback svg {
     object-fit: contain;
-    padding: 10px;
+    padding: 8px;
   }
   .photo-upload-overlay {
     position: absolute;
@@ -1215,8 +1217,9 @@
       </div>
     </div>
 
+    <!-- 统计页：左侧图标已改为 👍 -->
     <div id="page-stats" class="subpage">
-      <h2 style="font-size: 26px; margin: 6px 0 14px;">📊 饮品统计小报</h2>
+      <h2 style="font-size: 26px; margin: 6px 0 14px;">👍 饮品统计小报</h2>
       <div class="subpage-card" id="statsDetailCard"></div>
     </div>
 
@@ -1227,12 +1230,21 @@
       </div>
     </div>
 
+    <!-- 我的页：新增导出/导入备份 -->
     <div id="page-me" class="subpage">
       <h2 style="font-size: 26px; margin: 6px 0 14px;">🌲 我的茶饮手账</h2>
       <div class="subpage-card">
         <p style="font-size:16px; margin-top:0;">已坚持记录饮品 <strong id="meTotalCount">5</strong> 杯啦！</p>
-        <p style="font-size:14px; color:var(--ink-soft);">所有打卡记录、糖度杯型与无黑底奶茶照片均保存在当前设备浏览器中。</p>
-        <button class="btn-cancel" style="margin-top:8px; padding:8px 16px; font-size:14px;" onclick="resetDemoData()">恢复初始示例数据</button>
+        <p style="font-size:14px; color:var(--ink-soft);">打卡记录与奶茶照片保存在当前设备浏览器中。换手机前请先导出备份文件，在新手机导入即可恢复。</p>
+
+        <input type="file" id="importBackupInput" accept=".json,application/json" style="display:none" />
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+          <button class="btn-cancel" style="padding:9px 14px; font-size:14px; flex:1; min-width:130px;" onclick="exportBackupData()">📤 导出备份文件</button>
+          <button class="btn-cancel" style="padding:9px 14px; font-size:14px; flex:1; min-width:130px;" onclick="document.getElementById('importBackupInput').click()">📥 导入备份恢复</button>
+        </div>
+
+        <button class="btn-cancel" style="margin-top:10px; padding:8px 16px; font-size:14px;" onclick="resetDemoData()">恢复初始示例数据</button>
       </div>
     </div>
   </div>
@@ -1341,7 +1353,7 @@
 <script src="./logos-data.js"></script>
 <script>
 /* =========================================================
-   1. 品牌数据（28个常用品牌：已删太平洋咖啡，含霸王茶姬/库迪/7分甜/去茶山/KOI/李若桃等）
+   1. 品牌数据（28个常用品牌）
    ========================================================= */
 const DEFAULT_BRANDS = [
   { id: 'luckin', name: '瑞幸', type: 'both', color: '#16337A', svg: 'deer' },
@@ -1366,7 +1378,6 @@ const DEFAULT_BRANDS = [
   { id: 'mountain', name: '李山山茶事', type: 'milktea', color: '#2C5550', svg: 'mountain' },
   { id: 'car', name: '驾咖啡', type: 'coffee', color: '#1E293B', svg: 'car' },
   { id: 'arabica', name: '% Arabica', type: 'coffee', color: '#1A1A1A', svg: 'arabica' },
-  // 新增6个品牌
   { id: 'chagee', name: '霸王茶姬', type: 'milktea', color: '#1B2A4A', svg: 'chagee' },
   { id: 'cotti', name: '库迪', type: 'coffee', color: '#C8102E', svg: 'cotti' },
   { id: 'sevenfen', name: '7分甜', type: 'milktea', color: '#F59E0B', svg: 'sevenfen' },
@@ -1711,9 +1722,10 @@ function renderDetailCard() {
     `<span class="${idx < rec.rating ? 'star-filled' : 'star-empty'}">★</span>`
   ).join('');
 
+  /* 修复：直接使用 getBrandLogoSVG(brand) 返回的 <img> 或 <svg> */
   const photoBoxContent = rec.photoUrl
     ? `<img src="${rec.photoUrl}" alt="${rec.drinkName || rec.brandName}" />`
-    : `<img src="data:image/svg+xml;utf8,${encodeURIComponent(getBrandLogoSVG(brand).replace('<svg ', '<svg style=\"width:100%;height:100%\" '))}" alt="${brand.name}" />`;
+    : getBrandLogoSVG(brand);
 
   const modeToggleBtn = (rec.photoUrl && rec.stickerId && rec.stickerId !== 'logo')
     ? `<div class="photo-upload-hint" style="margin-top:4px; font-size:10px;" onclick="toggleCalendarDisplayMode('${dateStr}')">
@@ -2094,7 +2106,53 @@ function processUploadedImage(file, maxSize, callback) {
 }
 
 /* =========================================================
-   4. 事件绑定
+   4. 备份导出 / 导入恢复
+   ========================================================= */
+function exportBackupData() {
+  const data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    state: state
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `茶饮日记备份_${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast('已导出备份文件');
+}
+
+document.getElementById('importBackupInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      const importedState = parsed.state || parsed;
+      if (importedState && importedState.records) {
+        state = Object.assign(getInitialState(), importedState);
+        saveState();
+        renderCalendar();
+        renderDetailCard();
+        renderMonthStats();
+        renderBrandGallery();
+        showToast('备份已导入并恢复！');
+      } else {
+        showToast('备份文件格式不正确');
+      }
+    } catch (err) {
+      showToast('读取备份失败');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+/* =========================================================
+   5. 事件绑定
    ========================================================= */
 document.getElementById('prevMonthBtn').addEventListener('click', () => {
   state.currentMonth--;
