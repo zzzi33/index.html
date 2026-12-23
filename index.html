@@ -542,19 +542,22 @@
     color: #B8B2A6;
   }
 
+  /* 支持多行换行显示 */
   .detail-note {
     font-size: 15px;
     color: var(--ink);
     margin-top: 4px;
     position: relative;
-    display: inline-block;
+    display: block;
+    white-space: pre-wrap;
     word-break: break-word;
+    line-height: 1.5;
   }
   .detail-note-underline {
     display: block;
     width: 100%;
     height: 6px;
-    margin-top: 1px;
+    margin-top: 2px;
   }
 
   .detail-empty {
@@ -996,6 +999,15 @@
     border-color: var(--ink);
   }
 
+  /* 多行想法输入框 */
+  .textarea-box {
+    min-height: 86px;
+    line-height: 1.5;
+    resize: vertical;
+    white-space: pre-wrap;
+    display: block;
+  }
+
   .form-row-2 {
     display: grid;
     grid-template-columns: 1fr 1.35fr;
@@ -1242,7 +1254,6 @@
     </button>
   </nav>
 
-  <!-- 打卡弹窗：按新顺序排布 -->
   <div class="modal-backdrop" id="checkinModal">
     <div class="modal-sheet">
       <div class="sheet-handle"></div>
@@ -1258,44 +1269,37 @@
           </button>
         </div>
 
-        <!-- 1. 选择品牌 -->
         <div class="form-label-row" style="margin-top:4px;">
           <span class="form-label">选择品牌 <span class="req">*</span></span>
         </div>
         <div class="brand-grid" id="brandGrid"></div>
 
-        <!-- 2. 饮品贴纸或上传实拍图 -->
         <div class="form-label-row">
           <span class="form-label">饮品贴纸 或 上传实拍图（已传照片会永久保留）</span>
         </div>
         <input type="file" id="drinkPhotoInput" accept="image/*" style="display:none" />
         <div class="sticker-grid" id="stickerGrid"></div>
 
-        <!-- 3. 杯型选择 -->
         <div class="form-label-row">
           <span class="form-label">🥤 杯型选择</span>
         </div>
         <div class="chip-group" id="cupGroup"></div>
 
-        <!-- 4. 糖度选择 -->
         <div class="form-label-row" style="margin-top:2px;">
           <span class="form-label">🍬 糖度选择</span>
         </div>
         <div class="chip-group" id="sugarGroup"></div>
 
-        <!-- 5. 饮品名称 -->
         <div class="form-label-row">
           <span class="form-label">饮品名称</span>
         </div>
-        <input type="text" id="inputDrinkName" class="input-box" placeholder="比如：冰美式、多肉葡萄…" maxlength="40" />
+        <input type="text" id="inputDrinkName" class="input-box" placeholder="比如：冰美式、多肉葡萄…" maxlength="60" />
 
-        <!-- 6. 一些些想法 -->
         <div class="form-label-row">
           <span class="form-label">一些些想法</span>
         </div>
-        <input type="text" id="inputNote" class="input-box" placeholder="比如：超好喝！今天心情也变好了～" maxlength="60" />
+        <textarea id="inputNote" class="input-box textarea-box" rows="3" placeholder="比如：超好喝！今天心情也变好了～（可换行，最多300字）" maxlength="300"></textarea>
 
-        <!-- 7. 费用 + 个人评分 -->
         <div class="form-row-2">
           <div>
             <div class="form-label" style="margin-bottom:4px;">费用（元）</div>
@@ -1741,12 +1745,10 @@ function renderDetailCard() {
 
         <div class="stars-row" title="${rec.rating}星">${starsHTML}</div>
 
-        <div class="detail-note">
-          ${rec.note || '好喝！'}
-          <svg class="detail-note-underline" viewBox="0 0 120 6" fill="none" preserveAspectRatio="none">
-            <path d="M1 4C28 1 62 6 119 3" stroke="#24211E" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </div>
+        <div class="detail-note">${rec.note || '好喝！'}</div>
+        <svg class="detail-note-underline" viewBox="0 0 120 6" fill="none" preserveAspectRatio="none">
+          <path d="M1 4C28 1 62 6 119 3" stroke="#24211E" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
       </div>
     </div>
   `;
